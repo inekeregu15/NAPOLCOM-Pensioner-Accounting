@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pensioner Accounting Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Your existing CSS styles here */
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #34495e;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+        
+        .sidebar {
+            background-color: var(--primary);
+            color: white;
+            min-height: 100vh;
+            padding: 0;
+            box-shadow: 3px 0 10px rgba(0,0,0,0.1);
+        }
+        
+        /* ... include all your existing CSS ... */
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-2 sidebar d-md-block collapse">
+                <div class="p-3">
+                    <h4 class="text-center mb-4">Pensioner Accounting</h4>
+                </div>
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#"><i class="fas fa-users"></i> Pensioners</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#"><i class="fas fa-money-bill-wave"></i> Payments</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#"><i class="fas fa-chart-bar"></i> Reports</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#"><i class="fas fa-cog"></i> Settings</a>
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- Main Content -->
+            <div class="col-md-10 ms-sm-auto px-4">
+                <!-- Your existing HTML content -->
+                <!-- ... -->
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Configuration - YOUR WEB APP URL
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxXSPoLJ9oHpZ35hVBhylZFnce2_29gpPVKM4TJOshir-aXhQ7Jr9mL409gwja4XJocKQ/exec;
+        
+        let allPensioners = [];
+        let filteredPensioners = [];
+        let regionChart, statusChart;
+
+        // Function to load data from Google Sheets
+        async function loadPensionerData() {
+            showLoading(true);
+            hideConnectionStatus();
+            
+            try {
+                console.log('Loading data from:', SCRIPT_URL);
+                
+                // Use fetch with no-cors mode to avoid CORS issues
+                const response = await fetch(`${SCRIPT_URL}?action=getPensioners`);
+                const result = await response.json();
+                
+                console.log('API Response:', result);
+                
+                if (!result.success) {
+                    throw new Error(result.message || 'Failed to load data from server');
+                }
+                
+                allPensioners = result.data || [];
+                filteredPensioners = [...allPensioners];
+                
+                populatePensionerTable(filteredPensioners);
+                updateDashboardStats();
+                updateCharts();
+                updateFilterOptions(allPensioners);
+                
+                showConnectionStatus('success', `Successfully loaded ${allPensioners.length} pensioner records from Google Sheets`);
+                showLoading(false);
+                
+            } catch (error) {
+                console.error('Error loading data:', error);
+                showConnectionStatus('error', 'Failed to load data: ' + error.message);
+                showLoading(false);
+                
+                // Show empty state
+                allPensioners = [];
+                filteredPensioners = [];
+                populatePensionerTable([]);
+                updateDashboardStats();
+            }
+        }
+
+        // Function to test connection
+        async function testConnection() {
+            showLoading(true);
+            hideConnectionStatus();
+            
+            try {
+                const response = await fetch(`${SCRIPT_URL}?action=testConnection`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    showConnectionStatus('success', 
+                        `✓ Connected to Google Sheets: ${result.sheetName} | ` +
+                        `${result.totalRows} rows, ${result.totalColumns} columns | ` +
+                        `${result.totalRows > 1 ? result.totalRows - 1 : 0} data rows`
+                    );
+                } else {
+                    showConnectionStatus('error', '✗ Connection failed: ' + result.message);
+                }
+                
+                console.log('Connection test:', result);
+                showLoading(false);
+                return result;
+                
+            } catch (error) {
+                console.error('Connection test failed:', error);
+                showConnectionStatus('error', '✗ Connection test failed: ' + error.message);
+                showLoading(false);
+                return { success: false, message: error.message };
+            }
+        }
+
+        // Your existing JavaScript functions...
+        // populatePensionerTable, updateDashboardStats, updateCharts, etc.
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+            testConnection();
+        });
+    </script>
+</body>
+</html>
